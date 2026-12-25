@@ -1528,7 +1528,8 @@ py_clip_matrix(
 Scale matrix.
 */
 char py_scale_matrix_doc[] =
-    "Return matrix to scale by factor around origin in direction.";
+    "Return matrix to scale by factor around origin in direction.\n\n"
+    "If given, direction is normalized. A zero vector raises ValueError.";
 
 static PyObject *
 py_scale_matrix(
@@ -1571,6 +1572,15 @@ py_scale_matrix(
             double dx = d[0];
             double dy = d[1];
             double dz = d[2];
+            double length = hypot(hypot(dx, dy), dz);
+            if (length == 0.0) {
+                PyErr_Format(PyExc_ValueError, "invalid direction vector");
+                goto _fail;
+            }
+            dx /= length;
+            dy /= length;
+            dz /= length;
+
             factor = 1.0 - factor;
             M[0]  = 1.0 - factor * dx*dx;
             M[5]  = 1.0 - factor * dy*dy;

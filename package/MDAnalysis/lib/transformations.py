@@ -395,7 +395,9 @@ def rotation_from_matrix(matrix):
 def scale_matrix(factor, origin=None, direction=None):
     """Return matrix to scale by factor around origin in direction.
 
-    Use factor -1 for point symmetry.
+    If given, `direction` is normalized so that only the component parallel
+    to it is scaled. A zero direction raises `ValueError`. Omit `direction`
+    for uniform scaling, using a factor of -1 for point symmetry.
 
     >>> from MDAnalysis.lib.transformations import scale_matrix
     >>> import random
@@ -428,7 +430,11 @@ def scale_matrix(factor, origin=None, direction=None):
             M[:3, 3] *= 1.0 - factor
     else:
         # nonuniform scaling
-        direction = unit_vector(direction[:3])
+        direction = np.asarray(direction[:3], dtype=np.float64)
+        length = math.hypot(*direction)
+        if length == 0.0:
+            raise ValueError("invalid direction vector")
+        direction = direction / length
         factor = 1.0 - factor
         M = np.identity(4)
         M[:3, :3] -= factor * np.outer(direction, direction)

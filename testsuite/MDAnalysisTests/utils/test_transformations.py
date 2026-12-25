@@ -156,6 +156,32 @@ def test_scale_matrix(f):
     assert_allclose(np.dot(S, v)[:3], -1.234 * v[:3])
 
 
+@pytest.mark.parametrize("f", [t._py_scale_matrix, t.scale_matrix])
+@pytest.mark.parametrize("factor", [1.1, -1.1])
+@pytest.mark.parametrize("magnitude", [1.0, 1e-200, 1e200])
+def test_scale_matrix_direction(f, factor, magnitude):
+    direction = np.array([1.0, 2.0, 0.0])
+    perpendicular = np.array([2.0, -1.0, 0.0])
+    S = f(factor, direction=magnitude * direction)
+    assert_allclose(S[:3, :3] @ direction, factor * direction)
+    assert_allclose(S[:3, :3] @ perpendicular, perpendicular)
+
+
+@pytest.mark.parametrize("f", [t._py_scale_matrix, t.scale_matrix])
+def test_scale_matrix_direction_with_origin(f):
+    origin = np.array([1.0, -2.0, 3.0, 1.0])
+    direction = np.array([1.0, 2.0, -1.0, 0.0])
+    S = f(2.0, origin, direction)
+    assert_allclose(S @ origin, origin)
+    assert_allclose(S @ (origin + direction), origin + 2.0 * direction)
+
+
+@pytest.mark.parametrize("f", [t._py_scale_matrix, t.scale_matrix])
+def test_scale_matrix_zero_direction(f):
+    with pytest.raises(ValueError, match="invalid direction vector"):
+        f(2.0, direction=[0.0, 0.0, 0.0])
+
+
 def test_scale_from_matrix():
     factor = 7
     origin = np.array([0.2, 0.2, 0.2])  # arbitrary values
